@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Paleta inspirada en Asiimov: negro, blanco y naranja. */
+  --color-accent: #f25c05; /* naranja principal (sobre fondo blanco) */
+  --color-accent-bright: #ff7a1a; /* naranja más vivo (sobre fondo negro) */
+  --color-ink: #0d0d0d; /* negro */
+  --color-paper: #ffffff; /* blanco */
+
+  --animate-float: float 3.6s ease-in-out infinite both;
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float {
+    animation: none;
+  }
+}
+
+html,
+body {
+  background: #fff;
+  color: #0a0a0a;
+}
+

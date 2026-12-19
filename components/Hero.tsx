@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { MOBILE_MEDIA, useIsMobile } from "@/hooks/useIsMobile";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getImageProps } from "next/image";
 import { motion, useReducedMotion, type Variants } from "motion/react";
 import TechText from "@/components/TechText";
@@ -12,7 +13,6 @@ const IMAGE_SRC = "/workspace.png";
 // Versión vertical para celulares (por debajo de 768 px de ancho).
 const VIDEO_SRC_MOBILE = "/introMovil.mp4";
 const IMAGE_SRC_MOBILE = "/workspaceMovil.png";
-const MOBILE_MEDIA = "(max-width: 767px)";
 
 /** Milisegundos desde que se abre la cortina hasta que aparece el saludo. */
 const GREETING_DELAY_MS = 1000;
@@ -26,18 +26,6 @@ const KEYWORDS_MOBILE = ["Node", "MVC"];
 const ALL_KEYWORDS = [...KEYWORDS, ...KEYWORDS_MOBILE];
 
 /** true en pantallas de celular (se lee en el cliente). */
-function useIsMobile() {
-  return useSyncExternalStore(
-    (cb) => {
-      const mq = window.matchMedia(MOBILE_MEDIA);
-      mq.addEventListener("change", cb);
-      return () => mq.removeEventListener("change", cb);
-    },
-    () => window.matchMedia(MOBILE_MEDIA).matches,
-    () => false,
-  );
-}
-
 // El canvas de TechText no entiende variables CSS: mismos valores que globals.css.
 const INK = "#0d0d0d";
 const ACCENT = "#f25c05";

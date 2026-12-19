@@ -6,6 +6,7 @@ import { AnimatePresence, motion, type Variants } from "motion/react";
 import ParticlesBg from "@/components/ParticlesBg";
 import CardSwap,{ type CardSwapHandle, type CardSwapItem } from "@/components/CardSwap";
 import { PROYECTOS } from "@/data/proyectos";
+import { useIsMobile } from "@/hooks/useIsMobile";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
@@ -40,6 +41,8 @@ function optimized(src: string) {
 export default function Proyectos() {
   const [active, setActive] = useState(0);
   const swapRef = useRef<CardSwapHandle>(null);
+  // En móvil el arrastre compite con el scroll de la página: solo tap.
+  const isMobile = useIsMobile();
 
   const current = PROYECTOS[active];
 
@@ -167,6 +170,7 @@ export default function Proyectos() {
             parallax={0.4}
             hoverSpread={0}
             dim={0.45}
+            draggable={!isMobile}
             onChange={setActive}
           />
         </motion.div>

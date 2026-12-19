@@ -16,8 +16,11 @@ const IMAGE_SRC_MOBILE = "/workspaceMovil.png";
 
 /** Milisegundos desde que se abre la cortina hasta que aparece el saludo. */
 const GREETING_DELAY_MS = 1000;
-/** Si el video no está listo en este tiempo, se muestra la imagen directamente. */
-const LOAD_TIMEOUT_MS = 5000;
+/**
+ * Espera máxima con la cortina cerrada. Si el video no arrancó, se abre sobre
+ * la imagen y el video entra con un fundido cuando termine de cargar.
+ */
+const LOAD_TIMEOUT_MS = 2000;
 
 const GREETING = "Hola, soy Tomi";
 const KEYWORDS = ["C#", ".NET", "Java", "SQL", "API REST"];
@@ -72,35 +75,53 @@ export default function Hero() {
 
   const [opened, setOpened] = useState(false); // cortina abierta
   const [showGreeting, setShowGreeting] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false); // sin video → imagen
+  const [videoOn, setVideoOn] = useState(false); // video reproduciéndose y visible
+  const [videoLate, setVideoLate] = useState(false); // llegó con la cortina ya abierta → fundido
+  const openedRef = useRef(false);
+  const tryingRef = useRef(false);
 
-  // Sin video: se muestra la imagen con el texto (fallback o reduced motion).
-  const skipVideo = useCallback(() => {
-    setVideoFailed(true);
+  const open = useCallback(() => {
+    openedRef.current = true;
     setOpened(true);
-    setShowGreeting(true);
   }, []);
 
+  // Sin video (reduced motion): imagen con el texto directamente.
+  const skipVideo = useCallback(() => {
+    open();
+    setShowGreeting(true);
+  }, [open]);
+
+  // play() de entrada: algunos celulares ignoran preload="auto" y no cargan nada
+  // hasta que se pide reproducir. La promesa se resuelve cuando arranca de verdad.
   const start = useCallback(() => {
     const video = videoRef.current;
-    if (!video || opened) return;
-    setOpened(true);
-    video.play().catch(skipVideo);
-  }, [opened, skipVideo]);
+    if (!video || tryingRef.current) return;
+    tryingRef.current = true;
+    video
+      .play()
+      .then(() => {
+        setVideoLate(openedRef.current);
+        setVideoOn(true);
+        open();
+      })
+      .catch(() => {
+        // Autoplay bloqueado (ahorro de batería, etc.): queda la imagen.
+        // Se permite reintentar en el próximo canplay por si fue un aborto pasajero.
+        tryingRef.current = false;
+        open();
+      });
+  }, [open]);
 
   useEffect(() => {
     if (reduceMotion) {
       skipVideo();
       return;
     }
-    const video = videoRef.current;
-    // El evento canplaythrough pudo dispararse antes de la hidratación.
-    if (video && video.readyState >= 4) start();
-    const timeout = setTimeout(() => {
-      if (!videoRef.current || videoRef.current.readyState < 3) skipVideo();
-    }, LOAD_TIMEOUT_MS);
+    if (videoRef.current) start();
+    // Celulares con conexión lenta: no dejar la pantalla negra esperando.
+    const timeout = setTimeout(open, LOAD_TIMEOUT_MS);
     return () => clearTimeout(timeout);
-  }, [reduceMotion, skipVideo, start]);
+  }, [reduceMotion, skipVideo, start, open]);
 
   // El saludo entra a 1 s de abrirse la cortina.
   useEffect(() => {
@@ -123,7 +144,7 @@ export default function Hero() {
         />
       </picture>
 
-      {/* Video en bucle. Si falla, se desvanece y queda la imagen. */}
+      {/* Video en bucle. Si falla o tarda, queda la imagen y el video aparece cuando puede. */}
       {!reduceMotion && (
         <motion.video
           ref={videoRef}
@@ -132,11 +153,11 @@ export default function Hero() {
           playsInline
           preload="auto"
           aria-hidden
-          onCanPlayThrough={start}
-          onError={skipVideo}
-          initial={{ opacity: 1 }}
-          animate={{ opacity: videoFailed ? 0 : 1 }}
-          transition={{ duration: 1.2, ease: "easeInOut" }}
+          onCanPlay={start}
+          onError={open}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: videoOn ? 1 : 0 }}
+          transition={{ duration: videoLate ? 1.2 : 0, ease: "easeInOut" }}
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[70%_center] max-md:object-center"
         >
           <source src={VIDEO_SRC_MOBILE} media={MOBILE_MEDIA} type="video/mp4" />
